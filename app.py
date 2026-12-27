@@ -221,6 +221,7 @@ with rec_col:
     else:
         st.warning(rec_text)
 
+
 # Shared Plotly styling helper
 def style_fig(fig: go.Figure, title: str, x_title: str, y_title: str) -> go.Figure:
     fig.update_layout(
@@ -406,8 +407,21 @@ with tab_scenarios:
 with tab_vehicles:
     with st.container(border=True):
         st.subheader("Vehicle Comparison (Current Mode & Conditions)")
+
+        default_compare = [
+            m for m in [car_name, "Tesla Model 3 RWD", "BYD Seal RWD"] if m in car_models
+        ]
+        selected_compare = st.multiselect(
+            "Select vehicles to compare",
+            options=car_models,
+            default=default_compare,
+            key="compare_vehicles_multiselect",
+        )
+
+        df_compare = df_cars[df_cars["model"].isin(selected_compare)] if selected_compare else df_cars.iloc[0:0]
+
         veh_comp = []
-        for _, r in df_cars.iterrows():
+        for _, r in df_compare.iterrows():
             ev_other = EVSpec(
                 r["model"],
                 float(r["curb_mass_kg"]),
@@ -426,4 +440,8 @@ with tab_vehicles:
                     "Feasibility": fmt_feasible(out["feasible"]),
                 }
             )
-        st.dataframe(pd.DataFrame(veh_comp), use_container_width=True, hide_index=True)
+
+        if veh_comp:
+            st.dataframe(pd.DataFrame(veh_comp), use_container_width=True, hide_index=True)
+        else:
+            st.info("Select at least one vehicle above to view the comparison table.")
