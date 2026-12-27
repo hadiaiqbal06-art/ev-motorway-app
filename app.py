@@ -183,67 +183,35 @@ with st.sidebar:
             st.rerun()
 
     st.divider()
-    st.markdown(
-        """
-        <div style="
-            background-color: #121b24;
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 12px;
-            padding: 16px 18px;
-            margin-top: 8px;
-            font-family: sans-serif;
-        ">
-            <div style="
-                color: #14b8a6;
-                font-size: 0.78rem;
-                font-weight: 700;
-                letter-spacing: 0.08em;
-                text-transform: uppercase;
-                margin-bottom: 10px;
-                padding-bottom: 8px;
-                border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-            ">
-                Project Information
-            </div>
-
-            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
-                Developed By
-            </div>
-            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;">
-                Hadia Iqbal
-            </div>
-
-            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
-                Reg. No.
-            </div>
-            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;">
-                2025-AU-03
-            </div>
-
-            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
-                Submitted To
-            </div>
-            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;">
-                Mr. Usman Sheikh
-            </div>
-
-            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
-                Course
-            </div>
-            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);">
-                ICP for Data Science
-            </div>
-
-            <div style="color: #e6edf3; font-size: 0.88rem; font-weight: 700; line-height: 1.35;">
-                University of Engineering &amp; Technology
-            </div>
-            <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 2px;">
-                Lahore, Pakistan
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    project_info_html = (
+        '<div style="background-color:#121b24;border:1px solid rgba(148,163,184,0.22);'
+        'border-radius:12px;padding:16px 18px;margin-top:8px;font-family:sans-serif;">'
+        '<div style="color:#14b8a6;font-size:0.78rem;font-weight:700;letter-spacing:0.08em;'
+        'text-transform:uppercase;margin-bottom:10px;padding-bottom:8px;'
+        'border-bottom:1px solid rgba(148,163,184,0.18);">Project Information</div>'
+        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
+        'text-transform:uppercase;">Developed By</div>'
+        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;">'
+        'Hadia Iqbal</div>'
+        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
+        'text-transform:uppercase;">Reg. No.</div>'
+        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;">'
+        '2025-AU-03</div>'
+        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
+        'text-transform:uppercase;">Submitted To</div>'
+        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;">'
+        'Mr. Usman Sheikh</div>'
+        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
+        'text-transform:uppercase;">Course</div>'
+        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;'
+        'padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.18);">'
+        'ICP for Data Science</div>'
+        '<div style="color:#e6edf3;font-size:0.88rem;font-weight:700;line-height:1.35;">'
+        'University of Engineering &amp; Technology</div>'
+        '<div style="color:#94a3b8;font-size:0.8rem;margin-top:2px;">Lahore, Pakistan</div>'
+        '</div>'
     )
+    st.markdown(project_info_html, unsafe_allow_html=True)
 
 # Calculations (untouched)
 res = calculate_trip(ev, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
@@ -452,59 +420,4 @@ with tab_scenarios:
             {
                 "Mode": df_modes["mode"],
                 "Speed (km/h)": df_modes["speed_kmh"].map(lambda v: f"{v:.0f}"),
-                "Consumption (kWh/100 km)": df_modes["energy_per_100_kwh"].map(lambda v: f"{v:.2f}"),
-                "Trip Energy (kWh)": df_modes["energy_trip_kwh"].map(lambda v: f"{v:.2f}"),
-                "Journey Time (h)": df_modes["time_h"].map(lambda v: f"{v:.2f}"),
-                "Final SOC (%)": df_modes["soc_final"].map(lambda v: f"{v:.1f}"),
-                "Feasibility": df_modes["feasible"].map(fmt_feasible),
-                "Notes": df_modes["reason"],
-            }
-        )
-        st.dataframe(scenario_df, use_container_width=True, hide_index=True)
-
-        if feasible_modes:
-            st.info(rec_text)
-        else:
-            st.warning(rec_text)
-
-with tab_vehicles:
-    with st.container(border=True):
-        st.subheader("Vehicle Comparison (Current Mode & Conditions)")
-
-        default_compare = [
-            m for m in [car_name, "Tesla Model 3 RWD", "BYD Seal RWD"] if m in car_models
-        ]
-        selected_compare = st.multiselect(
-            "Select vehicles to compare",
-            options=car_models,
-            default=default_compare,
-            key="compare_vehicles_multiselect",
-        )
-
-        df_compare = df_cars[df_cars["model"].isin(selected_compare)] if selected_compare else df_cars.iloc[0:0]
-
-        veh_comp = []
-        for _, r in df_compare.iterrows():
-            ev_other = EVSpec(
-                r["model"],
-                float(r["curb_mass_kg"]),
-                float(r["battery_kwh"]),
-                float(r["cd"]),
-                float(r["frontal_area_m2"]),
-                float(r["f_roll"]),
-            )
-            out = calculate_trip(ev_other, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
-            veh_comp.append(
-                {
-                    "Model": r["model"],
-                    "Consumption (kWh/100 km)": f"{out['energy_per_100_kwh']:.2f}",
-                    "Est. Range (km)": f"{out['range_km']:.1f}",
-                    "Final SOC (%)": f"{out['soc_final']:.1f}",
-                    "Feasibility": fmt_feasible(out["feasible"]),
-                }
-            )
-
-        if veh_comp:
-            st.dataframe(pd.DataFrame(veh_comp), use_container_width=True, hide_index=True)
-        else:
-            st.info("Select at least one vehicle above to view the comparison table.")
+                "Consumption (kWh/100 km)": df
