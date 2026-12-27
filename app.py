@@ -1,3 +1,6 @@
+from pathlib import Path
+import re
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -30,11 +33,22 @@ def load_cars() -> pd.DataFrame:
     return pd.read_csv("ev_dataset.csv")
 
 
+CAR_IMAGE_DIR = Path("assets/cars")
+
+
+def get_car_image(model_name: str) -> str | None:
+    slug = re.sub(r"[^a-z0-9]+", "_", model_name.lower()).strip("_")
+    for ext in (".jpg", ".jpeg", ".png", ".webp", ".jfif"):
+        candidate = CAR_IMAGE_DIR / f"{slug}{ext}"
+        if candidate.exists():
+            return str(candidate)
+    return None
+
+
 df_cars = load_cars()
 car_models = df_cars["model"].tolist()
 mode_options = list(MODE_SPEEDS_KMH.keys())
 
-# Defaults (easy Reset button)
 DEFAULTS = {
     "car_idx": 0,
     "mode": "Normal",
@@ -67,7 +81,6 @@ def _sync_widget_keys_from_defaults() -> None:
     st.session_state["input_heating_on"] = DEFAULTS["heating_on"]
 
 
-# Sidebar Inputs
 with st.sidebar:
     st.markdown("### Vehicle")
     with st.container(border=True):
@@ -213,7 +226,6 @@ with st.sidebar:
     )
     st.markdown(project_info_html, unsafe_allow_html=True)
 
-# Calculations (untouched)
 res = calculate_trip(ev, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
 mode_rows = compare_modes(ev, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
 df_modes = pd.DataFrame(mode_rows)
@@ -233,7 +245,6 @@ else:
         "or raise the max journey time / lower min SOC."
     )
 
-# Top Header
 st.title("EV Motorway Energy Analyzer")
 st.markdown(
     '<div class="hero-subtitle">Motorway energy consumption, range, and trip feasibility analysis.</div>',
@@ -253,7 +264,6 @@ with rec_col:
         st.warning(rec_text)
 
 
-# Shared Plotly styling helper
 def style_fig(fig: go.Figure, title: str, x_title: str, y_title: str) -> go.Figure:
     fig.update_layout(
         title={"text": title, "font": {"size": 15, "color": TEXT}},
@@ -274,7 +284,6 @@ def fmt_feasible(val: bool) -> str:
     return "✅ Feasible" if val else "❌ Not feasible"
 
 
-# Tabs
 tab_overview, tab_charts, tab_scenarios, tab_vehicles = st.tabs(
     ["Overview", "Charts", "Scenarios", "Vehicle Comparison"]
 )
@@ -459,9 +468,12 @@ with tab_vehicles:
                 float(r["frontal_area_m2"]),
                 float(r["f_roll"]),
             )
-            out = calculate_trip(ev_other, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
+            out = calculate_trip(
+                ev_other, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on
+            )
             veh_comp.append(
                 {
+                    "Photo": get_car_image(r["model"]),
                     "Model": r["model"],
                     "Consumption (kWh/100 km)": f"{out['energy_per_100_kwh']:.2f}",
                     "Est. Range (km)": f"{out['range_km']:.1f}",
@@ -471,6 +483,13 @@ with tab_vehicles:
             )
 
         if veh_comp:
-            st.dataframe(pd.DataFrame(veh_comp), use_container_width=True, hide_index=True)
+            st.dataframe(
+                pd.DataFrame(veh_comp),
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Photo": st.column_config.ImageColumn("Photo", width="small"),
+                },
+            )
         else:
             st.info("Select at least one vehicle above to view the comparison table.")
