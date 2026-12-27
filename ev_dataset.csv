@@ -1,0 +1,3 @@
+model,curb_mass_kg,battery_kwh,cd,frontal_area_m2,f_roll
+Compact EV (Baseline),1215,45.0,0.28,1.98,0.012
+Midsize SUV EV,1850,75.0,0.31,2.45,0.012
