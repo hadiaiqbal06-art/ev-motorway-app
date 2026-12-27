@@ -182,6 +182,69 @@ with st.sidebar:
             _sync_widget_keys_from_defaults()
             st.rerun()
 
+    st.divider()
+    st.markdown(
+        """
+        <div style="
+            background-color: #121b24;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-top: 8px;
+            font-family: sans-serif;
+        ">
+            <div style="
+                color: #14b8a6;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                margin-bottom: 10px;
+                padding-bottom: 8px;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+            ">
+                Project Information
+            </div>
+
+            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
+                Developed By
+            </div>
+            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;">
+                Hadia Iqbal
+            </div>
+
+            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
+                Reg. No.
+            </div>
+            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;">
+                2025-AU-03
+            </div>
+
+            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
+                Submitted To
+            </div>
+            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px;">
+                Mr. Usman Sheikh
+            </div>
+
+            <div style="color: #94a3b8; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">
+                Course
+            </div>
+            <div style="color: #e6edf3; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);">
+                ICP for Data Science
+            </div>
+
+            <div style="color: #e6edf3; font-size: 0.88rem; font-weight: 700; line-height: 1.35;">
+                University of Engineering &amp; Technology
+            </div>
+            <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 2px;">
+                Lahore, Pakistan
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
 # Calculations (untouched)
 res = calculate_trip(ev, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
 mode_rows = compare_modes(ev, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
