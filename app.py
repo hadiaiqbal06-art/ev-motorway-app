@@ -432,3 +432,44 @@ with tab_scenarios:
             st.info(rec_text)
         else:
             st.warning(rec_text)
+            with tab_vehicles:
+    with st.container(border=True):
+        st.subheader("Vehicle Comparison (Current Mode & Conditions)")
+
+        default_compare = [
+            m for m in [car_name, "Tesla Model 3 RWD", "BYD Seal RWD"] if m in car_models
+        ]
+        selected_compare = st.multiselect(
+            "Select vehicles to compare",
+            options=car_models,
+            default=default_compare,
+            key="compare_vehicles_multiselect",
+        )
+
+        df_compare = df_cars[df_cars["model"].isin(selected_compare)] if selected_compare else df_cars.iloc[0:0]
+
+        veh_comp = []
+        for _, r in df_compare.iterrows():
+            ev_other = EVSpec(
+                r["model"],
+                float(r["curb_mass_kg"]),
+                float(r["battery_kwh"]),
+                float(r["cd"]),
+                float(r["frontal_area_m2"]),
+                float(r["f_roll"]),
+            )
+            out = calculate_trip(ev_other, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
+            veh_comp.append(
+                {
+                    "Model": r["model"],
+                    "Consumption (kWh/100 km)": f"{out['energy_per_100_kwh']:.2f}",
+                    "Est. Range (km)": f"{out['range_km']:.1f}",
+                    "Final SOC (%)": f"{out['soc_final']:.1f}",
+                    "Feasibility": fmt_feasible(out["feasible"]),
+                }
+            )
+
+        if veh_comp:
+            st.dataframe(pd.DataFrame(veh_comp), use_container_width=True, hide_index=True)
+        else:
+            st.info("Select at least one vehicle above to view the comparison table.")
