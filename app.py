@@ -416,7 +416,7 @@ with tab_charts:
 with tab_scenarios:
     with st.container(border=True):
         st.subheader("Scenario Comparison & Recommendation")
-       scenario_df = pd.DataFrame({
+        scenario_df = pd.DataFrame({
             "Mode": df_modes["mode"],
             "Speed (km/h)": df_modes["speed_kmh"].map(lambda v: f"{v:.0f}"),
             "Consumption (kWh/100 km)": df_modes["energy_per_100_kwh"].map(lambda v: f"{v:.2f}"),
@@ -426,3 +426,9 @@ with tab_scenarios:
             "Feasibility": df_modes["feasible"].map(fmt_feasible),
             "Notes": df_modes["reason"],
         })
+        st.dataframe(scenario_df, use_container_width=True, hide_index=True)
+
+        if feasible_modes:
+            st.info(rec_text)
+        else:
+            st.warning(rec_text)
