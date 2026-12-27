@@ -1,3 +1,18 @@
 model,curb_mass_kg,battery_kwh,cd,frontal_area_m2,f_roll
 Compact EV (Baseline),1215,45.0,0.28,1.98,0.012
 Midsize SUV EV,1850,75.0,0.31,2.45,0.012
+BYD Dolphin 60 kWh,1658,60.4,0.301,2.36,0.012
+BYD Atto 3,1725,60.5,0.29,2.57,0.012
+BYD Seal RWD,2030,82.5,0.219,2.33,0.012
+Tesla Model 3 RWD,1705,60.0,0.23,2.26,0.012
+Tesla Model Y RWD,1906,60.0,0.22,2.64,0.012
+Hyundai Ioniq 5 Standard,1880,60.0,0.282,2.58,0.012
+Hyundai Ioniq 6 Long Range,1930,74.0,0.21,2.39,0.012
+Kia EV6 Long Range RWD,1990,74.0,0.28,2.48,0.012
+Kia EV3 Long Range,1885,78.0,0.263,2.45,0.012
+MG4 51 kWh,1710,50.8,0.29,2.35,0.012
+MG4 64 kWh,1726,61.7,0.29,2.35,0.012
+VW ID.4 Pro,2120,77.0,0.28,2.58,0.012
+Nissan Leaf e+,1730,59.0,0.28,2.35,0.012
+Volvo EX30 Extended Range,1850,65.0,0.28,2.42,0.012
+Polestar 2 Long Range Single,2000,79.0,0.278,2.34,0.012
