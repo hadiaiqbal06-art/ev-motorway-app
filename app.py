@@ -432,7 +432,8 @@ with tab_scenarios:
             st.info(rec_text)
         else:
             st.warning(rec_text)
-            with tab_vehicles:
+
+with tab_vehicles:
     with st.container(border=True):
         st.subheader("Vehicle Comparison (Current Mode & Conditions)")
 
