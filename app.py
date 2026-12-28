@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 import re
 
@@ -6,31 +7,181 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from physics import EVSpec, MODE_SPEEDS_KMH, calculate_trip, compare_modes
+from references_view import render_references_tab
 
 st.set_page_config(page_title="EV Motorway Energy Analyzer", layout="wide")
 
-ACCENT = "#14b8a6"
-ACCENT_SOFT = "rgba(20, 184, 166, 0.22)"
-MUTED = "#64748b"
-WARN = "#f59e0b"
-TEXT = "#e6edf3"
-GRID = "rgba(148, 163, 184, 0.16)"
+TEAL = "#0F766E"
+TEAL_SOFT = "rgba(15, 118, 110, 0.16)"
+ORANGE = "#EA580C"
+SLATE = "#64748B"
+TEXT = "#0F172A"
+MUTED_TEXT = "#475569"
+BORDER = "#CBD5E1"
+GRID = "rgba(100, 116, 139, 0.22)"
+
+ALLOWED_MODELS = (
+    "byd seal rwd",
+    "tesla model 3 rwd",
+    "byd dolphin",
+)
 
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
-    .hero-subtitle { color: #94a3b8; font-size: 0.95rem; margin-top: -0.4rem; margin-bottom: 0.9rem; }
-    div[data-testid="stMetricValue"] { font-size: 1.65rem; font-weight: 600; }
+    .block-container { padding-top: 1.4rem; padding-bottom: 2rem; }
+    .header-card {
+        background-color: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 12px;
+        padding: 14px 20px;
+        margin-bottom: 14px;
+    }
+    .hero-title {
+        color: #0F766E;
+        font-size: 1.85rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin: 0;
+        text-align: center;
+    }
+    .hero-subtitle {
+        color: #475569;
+        font-size: 0.95rem;
+        margin-top: 4px;
+        margin-bottom: 0;
+        text-align: center;
+    }
+    .section-heading {
+        color: #0F766E;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin: 12px 0 8px 0;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #CBD5E1;
+    }
+    .rec-banner {
+        background-color: #FFF7ED;
+        border: 1px solid #EA580C;
+        border-left: 5px solid #EA580C;
+        border-radius: 10px;
+        padding: 12px 16px;
+        color: #0F172A;
+        font-size: 0.95rem;
+    }
+    .status-feasible {
+        background-color: #F0FDF4;
+        border: 1px solid #16A34A;
+        border-left: 5px solid #16A34A;
+        border-radius: 10px;
+        padding: 12px 16px;
+        color: #14532D;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+    .status-not-feasible {
+        background-color: #FEF2F2;
+        border: 1px solid #DC2626;
+        border-left: 5px solid #DC2626;
+        border-radius: 10px;
+        padding: 12px 16px;
+        color: #7F1D1D;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+    div[data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 12px;
+        padding: 14px 16px;
+    }
+    div[data-testid="stMetricLabel"] > div {
+        color: #475569;
+        font-weight: 600;
+    }
+    div[data-testid="stMetricValue"] {
+        color: #0F172A;
+        font-size: 1.55rem;
+        font-weight: 700;
+    }
+    .project-card {
+        background-color: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 12px;
+        padding: 16px 18px;
+        margin-top: 8px;
+        color: #0F172A;
+    }
+    .project-card-title {
+        color: #0F766E;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #CBD5E1;
+    }
+    .project-label {
+        color: #475569;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+    .project-value {
+        color: #0F172A;
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+    .stButton > button[kind="primary"] {
+        background-color: #0F766E;
+        border-color: #0F766E;
+        color: #FFFFFF;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background-color: #115E59;
+        border-color: #115E59;
+        color: #FFFFFF;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
+MIME_BY_EXT = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".jfif": "image/jpeg",
+}
+
+
+def _file_to_data_uri(path: Path) -> str | None:
+    if not path.exists():
+        return None
+    mime = MIME_BY_EXT.get(path.suffix.lower(), "image/jpeg")
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
+
+
+def _find_logo_uri(stem: str) -> str | None:
+    logo_dir = Path("assets/logos")
+    for ext in MIME_BY_EXT:
+        candidate = logo_dir / f"{stem}{ext}"
+        if candidate.exists():
+            return _file_to_data_uri(candidate)
+    return None
+
 
 @st.cache_data
 def load_cars() -> pd.DataFrame:
-    return pd.read_csv("ev_dataset.csv")
+    df = pd.read_csv("ev_dataset.csv")
+    filtered = df[df["model"].astype(str).str.strip().str.lower().isin(ALLOWED_MODELS)].copy()
+    return filtered.reset_index(drop=True)
 
 
 CAR_IMAGE_DIR = Path("assets/cars")
@@ -38,10 +189,10 @@ CAR_IMAGE_DIR = Path("assets/cars")
 
 def get_car_image(model_name: str) -> str | None:
     slug = re.sub(r"[^a-z0-9]+", "_", model_name.lower()).strip("_")
-    for ext in (".jpg", ".jpeg", ".png", ".webp", ".jfif"):
+    for ext in MIME_BY_EXT:
         candidate = CAR_IMAGE_DIR / f"{slug}{ext}"
         if candidate.exists():
-            return str(candidate)
+            return _file_to_data_uri(candidate)
     return None
 
 
@@ -81,13 +232,14 @@ def _sync_widget_keys_from_defaults() -> None:
     st.session_state["input_heating_on"] = DEFAULTS["heating_on"]
 
 
+# Sidebar Inputs
 with st.sidebar:
-    st.markdown("### Vehicle")
+    st.markdown('<div class="section-heading">Vehicle</div>', unsafe_allow_html=True)
     with st.container(border=True):
         car_name = st.selectbox(
             "EV Model",
             options=car_models,
-            index=st.session_state.car_idx,
+            index=min(st.session_state.car_idx, max(len(car_models) - 1, 0)),
             key="input_car",
         )
         row = df_cars[df_cars["model"] == car_name].iloc[0]
@@ -111,7 +263,7 @@ with st.sidebar:
             key="input_mode",
         )
 
-    st.markdown("### Trip")
+    st.markdown('<div class="section-heading">Trip</div>', unsafe_allow_html=True)
     with st.container(border=True):
         distance_km = st.number_input(
             "Journey Distance (km)",
@@ -138,7 +290,7 @@ with st.sidebar:
             key="input_max_time_h",
         )
 
-    st.markdown("### Battery")
+    st.markdown('<div class="section-heading">Battery</div>', unsafe_allow_html=True)
     with st.container(border=True):
         soc_init = st.slider(
             "Initial Battery SOC (%)",
@@ -157,7 +309,7 @@ with st.sidebar:
             key="input_soc_min",
         )
 
-    st.markdown("### Conditions")
+    st.markdown('<div class="section-heading">Conditions</div>', unsafe_allow_html=True)
     with st.container(border=True):
         wind_ms = st.slider(
             "Wind Speed (m/s) [headwind < 0, tailwind > 0]",
@@ -197,35 +349,25 @@ with st.sidebar:
 
     st.divider()
     project_info_html = (
-        '<div style="background-color:#121b24;border:1px solid rgba(148,163,184,0.22);'
-        'border-radius:12px;padding:16px 18px;margin-top:8px;font-family:sans-serif;">'
-        '<div style="color:#14b8a6;font-size:0.78rem;font-weight:700;letter-spacing:0.08em;'
-        'text-transform:uppercase;margin-bottom:10px;padding-bottom:8px;'
-        'border-bottom:1px solid rgba(148,163,184,0.18);">Project Information</div>'
-        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
-        'text-transform:uppercase;">Developed By</div>'
-        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;">'
-        'Hadia Iqbal</div>'
-        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
-        'text-transform:uppercase;">Reg. No.</div>'
-        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;">'
-        '2025-AU-03</div>'
-        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
-        'text-transform:uppercase;">Submitted To</div>'
-        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;">'
-        'Mr. Usman Sheikh</div>'
-        '<div style="color:#94a3b8;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;'
-        'text-transform:uppercase;">Course</div>'
-        '<div style="color:#e6edf3;font-size:0.95rem;font-weight:700;margin-bottom:10px;'
-        'padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.18);">'
+        '<div class="project-card">'
+        '<div class="project-card-title">Project Information</div>'
+        '<div class="project-label">Developed By</div>'
+        '<div class="project-value">Hadia Iqbal</div>'
+        '<div class="project-label">Reg. No.</div>'
+        '<div class="project-value">2025-AU-03</div>'
+        '<div class="project-label">Submitted To</div>'
+        '<div class="project-value">Mr. Usman Sheikh</div>'
+        '<div class="project-label">Course</div>'
+        '<div class="project-value" style="padding-bottom:10px;border-bottom:1px solid #CBD5E1;">'
         'ICP for Data Science</div>'
-        '<div style="color:#e6edf3;font-size:0.88rem;font-weight:700;line-height:1.35;">'
+        '<div style="color:#0F172A;font-size:0.88rem;font-weight:700;line-height:1.35;">'
         'University of Engineering &amp; Technology</div>'
-        '<div style="color:#94a3b8;font-size:0.8rem;margin-top:2px;">Lahore, Pakistan</div>'
+        '<div style="color:#475569;font-size:0.8rem;margin-top:2px;">Lahore, Pakistan</div>'
         '</div>'
     )
     st.markdown(project_info_html, unsafe_allow_html=True)
 
+# Calculations (untouched)
 res = calculate_trip(ev, mode, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
 mode_rows = compare_modes(ev, distance_km, load_kg, wind_ms, soc_init, soc_min, max_time_h, heating_on)
 df_modes = pd.DataFrame(mode_rows)
@@ -234,48 +376,74 @@ feasible_modes = [r for r in mode_rows if r["feasible"]]
 if feasible_modes:
     best = min(feasible_modes, key=lambda x: x["energy_trip_kwh"])
     rec_text = (
-        f"**Recommended Strategy (lowest trip energy among feasible options):** Use **{best['mode']}** "
+        f"<strong>Recommended Strategy (lowest trip energy among feasible options):</strong> "
+        f"Use <strong style='color:#EA580C;'>{best['mode']}</strong> "
         f"({best['speed_kmh']:.0f} km/h) — {best['energy_trip_kwh']:.2f} kWh, "
         f"{best['soc_final']:.1f}% arrival SOC, {best['time_h']:.2f} h."
     )
 else:
     rec_text = (
-        "**Recommended Strategy:** No mode is feasible under these constraints. "
+        "<strong>Recommended Strategy:</strong> No mode is feasible under these constraints. "
         "Reduce journey distance, lower passenger load, increase initial SOC, turn off cabin heating, "
         "or raise the max journey time / lower min SOC."
     )
 
-st.title("EV Motorway Energy Analyzer")
-st.markdown(
-    '<div class="hero-subtitle">Motorway energy consumption, range, and trip feasibility analysis.</div>',
-    unsafe_allow_html=True,
-)
+# Top Header with Logos
+uet_logo_uri = _find_logo_uri("uet_logo")
+course_logo_uri = _find_logo_uri("course_logo")
+
+with st.container(border=True):
+    h_left, h_center, h_right = st.columns([1.2, 6.6, 1.2], vertical_alignment="center")
+    with h_left:
+        if uet_logo_uri:
+            st.markdown(
+                f'<div style="text-align:center;"><img src="{uet_logo_uri}" alt="UET Lahore Logo" '
+                f'style="max-height:76px;width:auto;object-fit:contain;" /></div>',
+                unsafe_allow_html=True,
+            )
+    with h_center:
+        st.markdown(
+            '<h1 class="hero-title">EV Motorway Energy Analyzer</h1>'
+            '<p class="hero-subtitle">Motorway energy consumption, range, and trip feasibility analysis.</p>',
+            unsafe_allow_html=True,
+        )
+    with h_right:
+        if course_logo_uri:
+            st.markdown(
+                f'<div style="text-align:center;"><img src="{course_logo_uri}" alt="ICP Course Logo" '
+                f'style="max-height:76px;width:auto;object-fit:contain;" /></div>',
+                unsafe_allow_html=True,
+            )
 
 status_col, rec_col = st.columns([1, 2])
 with status_col:
     if res["feasible"]:
-        st.success("Feasible: Meets both minimum arrival SOC and maximum journey time.")
+        st.markdown(
+            '<div class="status-feasible">✅ Feasible: Meets both minimum arrival SOC and maximum journey time.</div>',
+            unsafe_allow_html=True,
+        )
     else:
-        st.error(f"Not Feasible: {res['reason']}")
+        st.markdown(
+            f'<div class="status-not-feasible">❌ Not Feasible: {res["reason"]}</div>',
+            unsafe_allow_html=True,
+        )
 with rec_col:
-    if feasible_modes:
-        st.info(rec_text)
-    else:
-        st.warning(rec_text)
+    st.markdown(f'<div class="rec-banner">💡 {rec_text}</div>', unsafe_allow_html=True)
 
 
 def style_fig(fig: go.Figure, title: str, x_title: str, y_title: str) -> go.Figure:
     fig.update_layout(
-        title={"text": title, "font": {"size": 15, "color": TEXT}},
-        template="plotly_dark",
+        title={"text": title, "font": {"size": 15, "color": TEAL}},
+        template="plotly_white",
         height=340,
-        margin=dict(l=52, r=24, t=48, b=48),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(18,27,36,0.65)",
+        margin=dict(l=54, r=24, t=48, b=50),
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
         font=dict(color=TEXT, size=12),
-        showlegend=False,
-        xaxis=dict(title=x_title, gridcolor=GRID, zeroline=False),
-        yaxis=dict(title=y_title, gridcolor=GRID, zeroline=False),
+        showlegend=True,
+        legend=dict(font=dict(color=TEXT, size=11), orientation="h", yanchor="bottom", y=1.02, x=0),
+        xaxis=dict(title=dict(text=x_title, font=dict(color=TEXT)), tickfont=dict(color=TEXT), gridcolor=GRID, zeroline=False),
+        yaxis=dict(title=dict(text=y_title, font=dict(color=TEXT)), tickfont=dict(color=TEXT), gridcolor=GRID, zeroline=False),
     )
     return fig
 
@@ -284,11 +452,19 @@ def fmt_feasible(val: bool) -> str:
     return "✅ Feasible" if val else "❌ Not feasible"
 
 
-tab_overview, tab_charts, tab_scenarios, tab_vehicles = st.tabs(
-    ["Overview", "Charts", "Scenarios", "Vehicle Comparison"]
+# Four clearly separated sections (A, B, C, D) + References (E)
+tab_a, tab_b, tab_c, tab_d, tab_e = st.tabs(
+    [
+        "A. Overview",
+        "B. Charts",
+        "C. Scenarios",
+        "D. Vehicle Comparison",
+        "E. References",
+    ]
 )
 
-with tab_overview:
+with tab_a:
+    st.markdown('<div class="section-heading">Section A — Trip Overview &amp; Forces</div>', unsafe_allow_html=True)
     with st.container(border=True):
         m_final, m_range, m_energy, m_time = st.columns(4)
         m_final.metric("Final SOC (%)", f"{res['soc_final']:.1f}")
@@ -304,7 +480,8 @@ with tab_overview:
         s4.metric("Consumption (kWh/100 km)", f"{res['energy_per_100_kwh']:.2f}")
         s5.metric("Usable Range (km)", f"{res['usable_range_km']:.1f}")
 
-with tab_charts:
+with tab_b:
+    st.markdown('<div class="section-heading">Section B — Physics &amp; Mode Charts</div>', unsafe_allow_html=True)
     speeds = [40, 60, 80, 100, 120]
     selected_speed = MODE_SPEEDS_KMH[mode]
     e100_curve, range_curve = [], []
@@ -319,8 +496,8 @@ with tab_charts:
         e100_curve.append(e100)
         range_curve.append((ev.battery_kwh * (soc_init / 100.0) / e100) * 100.0)
 
-    speed_colors = [ACCENT if abs(s - selected_speed) < 1e-6 else MUTED for s in speeds]
-    mode_colors = [ACCENT if m == mode else MUTED for m in df_modes["mode"]]
+    speed_colors = [ORANGE if abs(s - selected_speed) < 1e-6 else SLATE for s in speeds]
+    mode_colors = [ORANGE if m == mode else TEAL for m in df_modes["mode"]]
 
     r1_c1, r1_c2 = st.columns(2)
     with r1_c1:
@@ -330,12 +507,13 @@ with tab_charts:
                 go.Scatter(
                     x=speeds,
                     y=e100_curve,
+                    name="Energy Curve",
                     mode="lines+markers",
-                    line=dict(color=ACCENT, width=2.5),
+                    line=dict(color=TEAL, width=2.5),
                     marker=dict(size=9, color=speed_colors, line=dict(color=TEXT, width=1)),
                 )
             )
-            fig_e.add_vline(x=selected_speed, line_dash="dot", line_color=ACCENT, opacity=0.6)
+            fig_e.add_vline(x=selected_speed, line_dash="dot", line_color=ORANGE, opacity=0.8)
             style_fig(fig_e, "Energy Consumption vs. Speed", "Speed (km/h)", "Consumption (kWh/100 km)")
             st.plotly_chart(fig_e, use_container_width=True)
 
@@ -346,12 +524,13 @@ with tab_charts:
                 go.Scatter(
                     x=speeds,
                     y=range_curve,
+                    name="Range Curve",
                     mode="lines+markers",
-                    line=dict(color=ACCENT, width=2.5),
+                    line=dict(color=TEAL, width=2.5),
                     marker=dict(size=9, color=speed_colors, line=dict(color=TEXT, width=1)),
                 )
             )
-            fig_r.add_vline(x=selected_speed, line_dash="dot", line_color=ACCENT, opacity=0.6)
+            fig_r.add_vline(x=selected_speed, line_dash="dot", line_color=ORANGE, opacity=0.8)
             style_fig(fig_r, "Estimated Range vs. Speed", "Speed (km/h)", "Range (km)")
             st.plotly_chart(fig_r, use_container_width=True)
 
@@ -365,20 +544,21 @@ with tab_charts:
                 go.Scatter(
                     x=dists,
                     y=soc_line,
+                    name="Projected SOC",
                     mode="lines+markers",
-                    line=dict(color=ACCENT, width=2.5),
-                    marker=dict(size=8, color=ACCENT),
+                    line=dict(color=TEAL, width=2.5),
+                    marker=dict(size=8, color=TEAL),
                     fill="tozeroy",
-                    fillcolor=ACCENT_SOFT,
+                    fillcolor=TEAL_SOFT,
                 )
             )
             fig_s.add_hline(
                 y=soc_min,
                 line_dash="dash",
-                line_color=WARN,
+                line_color=ORANGE,
                 annotation_text=f"Minimum Arrival SOC ({soc_min:.0f}%)",
                 annotation_position="top right",
-                annotation_font_color=WARN,
+                annotation_font_color=ORANGE,
             )
             style_fig(fig_s, "SOC vs. Distance", "Distance (km)", "Battery SOC (%)")
             st.plotly_chart(fig_s, use_container_width=True)
@@ -390,9 +570,11 @@ with tab_charts:
                 go.Bar(
                     x=df_modes["mode"],
                     y=df_modes["energy_trip_kwh"],
+                    name=f"Selected: {mode}",
                     marker_color=mode_colors,
                     text=[f"{v:.2f}" for v in df_modes["energy_trip_kwh"]],
                     textposition="outside",
+                    textfont=dict(color=TEXT),
                 )
             )
             style_fig(fig_te, "Trip Energy by Mode", "Driving Mode", "Trip Energy (kWh)")
@@ -406,25 +588,27 @@ with tab_charts:
                 go.Bar(
                     x=df_modes["mode"],
                     y=df_modes["time_h"],
+                    name=f"Selected: {mode}",
                     marker_color=mode_colors,
                     text=[f"{v:.2f}" for v in df_modes["time_h"]],
                     textposition="outside",
+                    textfont=dict(color=TEXT),
                 )
             )
             fig_th.add_hline(
                 y=max_time_h,
                 line_dash="dash",
-                line_color=WARN,
+                line_color=ORANGE,
                 annotation_text=f"Max Time ({max_time_h:.2f} h)",
                 annotation_position="top right",
-                annotation_font_color=WARN,
+                annotation_font_color=ORANGE,
             )
             style_fig(fig_th, "Journey Time by Mode", "Driving Mode", "Journey Time (h)")
             st.plotly_chart(fig_th, use_container_width=True)
 
-with tab_scenarios:
+with tab_c:
+    st.markdown('<div class="section-heading">Section C — Scenario Comparison &amp; Recommendation</div>', unsafe_allow_html=True)
     with st.container(border=True):
-        st.subheader("Scenario Comparison & Recommendation")
         scenario_df = pd.DataFrame({
             "Mode": df_modes["mode"],
             "Speed (km/h)": df_modes["speed_kmh"].map(lambda v: f"{v:.0f}"),
@@ -437,18 +621,14 @@ with tab_scenarios:
         })
         st.dataframe(scenario_df, use_container_width=True, hide_index=True)
 
-        if feasible_modes:
-            st.info(rec_text)
-        else:
-            st.warning(rec_text)
+        st.markdown(f'<div class="rec-banner">💡 {rec_text}</div>', unsafe_allow_html=True)
 
-with tab_vehicles:
+with tab_d:
+    st.markdown('<div class="section-heading">Section D — Vehicle Comparison</div>', unsafe_allow_html=True)
     with st.container(border=True):
         st.subheader("Vehicle Comparison (Current Mode & Conditions)")
 
-        default_compare = [
-            m for m in [car_name, "Tesla Model 3 RWD", "BYD Seal RWD"] if m in car_models
-        ]
+        default_compare = list(car_models)
         selected_compare = st.multiselect(
             "Select vehicles to compare",
             options=car_models,
@@ -493,3 +673,6 @@ with tab_vehicles:
             )
         else:
             st.info("Select at least one vehicle above to view the comparison table.")
+
+with tab_e:
+    render_references_tab()
