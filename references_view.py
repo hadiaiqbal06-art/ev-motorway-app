@@ -1,8 +1,10 @@
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
-REFERENCES_DIR = Path("references")
+BASE_DIR = Path(__file__).resolve().parent
+REFERENCES_DIR = BASE_DIR / "references"
 README_PATH = REFERENCES_DIR / "README.md"
 SOURCES_PATH = REFERENCES_DIR / "sources.csv"
 
@@ -22,23 +24,32 @@ def load_references_sources() -> pd.DataFrame:
 
 
 def render_references_tab() -> None:
-    st.markdown(
-        '<div class="section-heading">Section E — References &amp; Sources</div>',
-        unsafe_allow_html=True,
-    )
-
     readme_text = load_references_readme()
     with st.container(border=True):
-        st.subheader("Reference Notes (README.md)")
+        st.subheader("Reference Notes", anchor=False)
         if readme_text.strip():
             st.markdown(readme_text)
         else:
-            st.info("Add `references/README.md` to display notes here.")
+            st.info("Add references/README.md to display reference notes here.")
 
     sources_df = load_references_sources()
     with st.container(border=True):
-        st.subheader("Source Dataset (sources.csv)")
+        st.subheader("Source Dataset", anchor=False)
         if not sources_df.empty:
-            st.dataframe(sources_df, use_container_width=True, hide_index=True)
+            column_config = {}
+            if "car" in sources_df.columns:
+                column_config["car"] = st.column_config.TextColumn("Car")
+            if "source" in sources_df.columns:
+                column_config["source"] = st.column_config.TextColumn("Source")
+            if "url" in sources_df.columns:
+                column_config["url"] = st.column_config.LinkColumn("URL")
+            if "information" in sources_df.columns:
+                column_config["information"] = st.column_config.TextColumn("Details")
+            st.dataframe(
+                sources_df,
+                width="stretch",
+                hide_index=True,
+                column_config=column_config,
+            )
         else:
-            st.info("Add `references/sources.csv` to display sources here.")
+            st.info("Add references/sources.csv to display source records here.")
